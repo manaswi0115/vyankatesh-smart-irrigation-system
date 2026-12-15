@@ -7,7 +7,7 @@ function Inventory() {
 const [selectedProduct, setSelectedProduct] = useState(null);
 const [stockType, setStockType] = useState("");
   useEffect(() => {
-    fetch("http://localhost:5000/api/products")
+    fetch("https://vyankatesh-smart-irrigation-system.onrender.com/api/products")
       .then((res) => res.json())
       .then((data) => setProducts(data))
       .catch((err) => console.log(err));
@@ -25,7 +25,7 @@ const [stockType, setStockType] = useState("");
 
   try {
     const response = await fetch(
-      `http://localhost:5000/api/products/${selectedProduct}/stock`,
+      `https://vyankatesh-smart-irrigation-system.onrender.com/api/products/${selectedProduct}/stock`,
       {
         method: "PUT",
         headers: {
@@ -51,7 +51,7 @@ const [stockType, setStockType] = useState("");
     setSelectedProduct(null);
     setStockType("");
 
-    const updated = await fetch("http://localhost:5000/api/products");
+    const updated = await fetch("`https://vyankatesh-smart-irrigation-system.onrender.com/api/products/${selectedProduct}/stock`");
     setProducts(await updated.json());
 
   } catch (error) {
