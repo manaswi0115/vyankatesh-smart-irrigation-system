@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ChartNoAxesCombined,
   IndianRupee,
@@ -7,14 +7,42 @@ import {
   Users
 } from "lucide-react";
 
-const Reports = () => {
-  const [sales, setSales] = useState([
-    { id: 1, customer: "Rahul", product: "Drip Pipe", amount: 2500 },
-    { id: 2, customer: "Amit", product: "Sprinkler", amount: 1800 },
-    { id: 3, customer: "Sneha", product: "PVC Pipe", amount: 3200 }
-  ]);
+const API_URL = "https://vyankatesh-smart-irrigation-system.onrender.com/api/sales";
 
-  const totalSales = sales.reduce((sum, item) => sum + item.amount, 0);
+const Reports = () => {
+  const [sales, setSales] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchSales = async () => {
+      try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+          throw new Error("Unable to fetch sales data");
+        }
+
+        const data = await response.json();
+        setSales(data.sales || []);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSales();
+  }, []);
+
+  const totalSales = sales.reduce(
+    (sum, item) => sum + (item.totalAmount || 0),
+    0
+  );
+
+  const totalCustomers = new Set(
+    sales.map(item => item.customer?.trim().toLowerCase())
+  ).size;
 
   return (
     <div className="dashboard-content">
@@ -39,7 +67,7 @@ const Reports = () => {
         <div className="stat-card">
           <Users size={25} />
           <p>Total Customers</p>
-          <h2>{new Set(sales.map(item => item.customer)).size}</h2>
+          <h2>{totalCustomers}</h2>
         </div>
       </div>
 
@@ -48,25 +76,39 @@ const Reports = () => {
           <ChartNoAxesCombined size={20} /> Sales Details
         </h3>
 
-        <table width="100%" cellPadding="12">
-          <thead>
-            <tr>
-              <th>Customer</th>
-              <th>Product</th>
-              <th>Amount</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {sales.map(item => (
-              <tr key={item.id}>
-                <td>{item.customer}</td>
-                <td>{item.product}</td>
-                <td>₹{item.amount.toLocaleString("en-IN")}</td>
+        {loading ? (
+          <p>Loading sales...</p>
+        ) : error ? (
+          <p>{error}</p>
+        ) : sales.length === 0 ? (
+          <p>No sales available yet.</p>
+        ) : (
+          <table width="100%" cellPadding="12">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Amount</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+
+            <tbody>
+              {sales.map(item => (
+                <tr key={item._id}>
+                  <td>{item.customer}</td>
+                  <td>
+                    {item.items
+                      ?.map(product => product.productName)
+                      .join(", ")}
+                  </td>
+                  <td>
+                    ₹{(item.totalAmount || 0).toLocaleString("en-IN")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

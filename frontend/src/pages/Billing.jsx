@@ -2,20 +2,25 @@
 import { useEffect, useState } from "react";
 import { Receipt, Plus, Trash2 } from "lucide-react";
 
+const API_URL = "https://vyankatesh-smart-irrigation-system.onrender.com/api";
+
 const Billing = () => {
   const [products, setProducts] = useState([]);
-
-useEffect(() => {
-  fetch("http://localhost:5000/api/products")
-    .then(res => res.json())
-    .then(data => setProducts(data))
-    .catch(err => console.log(err));
-}, []);
   const [customer, setCustomer] = useState("");
   const [mobile, setMobile] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
   const [items, setItems] = useState([
     { id: 1, product: "", quantity: 1, price: 0, unit: "Piece" }
   ]);
+
+  useEffect(() => {
+    fetch(`${API_URL}/products`)
+      .then(res => res.json())
+      .then(data => setProducts(data))
+      .catch(err => console.log(err));
+  }, []);
 
   const addItem = () => {
     setItems([
@@ -44,6 +49,59 @@ useEffect(() => {
     (sum, item) => sum + item.quantity * item.price,
     0
   );
+
+  const saveAndPrintBill = async () => {
+    if (!customer.trim()) {
+      setMessage("Please enter customer name.");
+      return;
+    }
+
+    if (items.length === 0 || items.some(item =>
+      !item.product ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity <= 0 ||
+      !Number.isFinite(item.price) ||
+      item.price < 0
+    )) {
+      setMessage("Please enter valid product details.");
+      return;
+    }
+
+    setSaving(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(`${API_URL}/sales`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          customer: customer.trim(),
+          mobile,
+          items: items.map(item => ({
+            product: item.product,
+            quantity: item.quantity,
+            price: item.price
+          }))
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to save bill.");
+      }
+
+      setMessage("Bill saved successfully! Printing...");
+      window.print();
+
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="dashboard-content">
@@ -76,34 +134,33 @@ useEffect(() => {
             flexWrap: "wrap",
             marginBottom: 15
           }}>
-            
-<select
-  value={item.product}
-  onChange={e => {
-    const selected = products.find(
-      p => p._id === e.target.value
-    );
+            <select
+              value={item.product}
+              onChange={e => {
+                const selected = products.find(
+                  p => p._id === e.target.value
+                );
 
-    setItems(items.map(i =>
-      i.id === item.id
-        ? {
-            ...i,
-            product: selected?._id || "",
-            price: selected?.price || 0,
-            unit: selected?.unit || "Piece"
-          }
-        : i
-    ));
-  }}
->
-  <option value="">Select Product</option>
+                setItems(items.map(i =>
+                  i.id === item.id
+                    ? {
+                        ...i,
+                        product: selected?._id || "",
+                        price: selected?.price || 0,
+                        unit: selected?.unit || "Piece"
+                      }
+                    : i
+                ));
+              }}
+            >
+              <option value="">Select Product</option>
 
-  {products.map(p => (
-    <option key={p._id} value={p._id}>
-      {p.name}
-    </option>
-  ))}
-</select>
+              {products.map(p => (
+                <option key={p._id} value={p._id}>
+                  {p.name} (Stock: {p.quantity} {p.unit})
+                </option>
+              ))}
+            </select>
 
             <input
               type="number"
@@ -149,11 +206,19 @@ useEffect(() => {
           <h2>Total Amount: ₹{total.toFixed(2)}</h2>
         </div>
 
+        {message && (
+          <p style={{ marginTop: 15 }}>
+            {message}
+          </p>
+        )}
+
         <button
           style={{ marginTop: 15 }}
-          onClick={() => window.print()}
+          onClick={saveAndPrintBill}
+          disabled={saving}
         >
-          <Receipt size={16} /> Print Bill
+          <Receipt size={16} />
+          {saving ? "Saving..." : "Save & Print Bill"}
         </button>
       </div>
     </div>
@@ -161,3 +226,4 @@ useEffect(() => {
 };
 
 export default Billing;
+

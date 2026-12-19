@@ -11,7 +11,8 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use("/api/products", require("./routes/productRoutes"));
-
+app.use("/api/stock-alerts", require("./routes/stockAlertRoutes"));
+app.use("/api/sales", require("./routes/saleRoutes"));
 app.get("/", (req, res) => {
   res.send("Vyankatesh Smart Irrigation Backend is Running!");
 });

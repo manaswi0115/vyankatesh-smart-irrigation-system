@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { Plus, Search, Trash2 } from "lucide-react";
 
-const API_URL = "http://localhost:5000/api/products";
+const API_URL = "https://vyankatesh-smart-irrigation-system.onrender.com/api/products";
 
 const Products = () => {
   const [products, setProducts] = useState([]);
@@ -225,3 +225,4 @@ const deleteProduct = async (id) => {
 };
 
 export default Products;
+
